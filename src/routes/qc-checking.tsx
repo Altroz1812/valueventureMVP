@@ -1,3 +1,4 @@
+import { VpWorkspaceTabs } from '@/components/vp-workspace-tabs';
 import { VoiceMic, VoiceOption, VoiceLanguage, type VoiceLang } from '@/components/voice/vp-voice';
 import { VpInspectionQcSummary } from '@/components/field/vp-inspection-qc-summary';
 import { createFileRoute, Link } from '@tanstack/react-router';
@@ -165,16 +166,16 @@ function QcPage() {
           <StatCard key={stage} label={stage} value={queue.filter((t) => t.review_stage === stage).length} />)}
         <StatCard label="Returned today" value={returnedToday} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(15rem,19rem)_minmax(0,1fr)]">
         <Card className="border-border shadow-sm">
           <CardHeader className="pb-2"><CardTitle className="text-base">Checker queue ({queue.length})</CardTitle></CardHeader>
-          <CardContent className="space-y-1.5 p-2">
+          <CardContent className="vp-list-scroll space-y-1.5 p-2" tabIndex={0} role="region" aria-label="Pending QC tasks">
             {(casesQuery.isLoading || tasksQuery.isLoading || permsQuery.isLoading) &&
               <p className="p-3 text-sm text-muted-foreground">Loading QC queue…</p>}
             {!tasksQuery.isLoading && queue.length === 0 && <EmptyRow text="No pending QC tasks. Submit an eligible case to QC first." />}
             {queue.map((t) => {
               const c = casesByNum.get(t.num)!;
-              return <button key={t.id} onClick={() => setSelectedTaskId(t.id)}
+              return <button key={t.id} disabled={busy} onClick={() => setSelectedTaskId(t.id)}
                 className={cn('w-full rounded-md border px-3 py-2 text-left transition-colors',
                   selTask?.id === t.id ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-muted')}>
                 <div className="flex items-center justify-between">
@@ -201,8 +202,9 @@ function QcPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
-              {selTask.review_stage==='Field QC' && <VpInspectionQcSummary caseNum={sel.caseNum} propertyType={sel.propertyType}/>}
-              <div className="space-y-2">
+              <VpWorkspaceTabs key={selTask.id} label="QC task workspace" disabled={busy} items={[
+                ...(selTask.review_stage==='Field QC'?[{id:'evidence',label:'Inspection evidence',content:<VpInspectionQcSummary caseNum={sel.caseNum} propertyType={sel.propertyType}/>}]:[]),
+                {id:'review',label:`Checklist & decision (${done}/${required.length})`,content:<div className="space-y-3">              <div className="space-y-2">
                 <Label>Assigned checker</Label>
                 {perms?.edit ? (
                   <><Select value={selTask.assigned_checker_id ?? 'unassigned'}
@@ -256,7 +258,8 @@ function QcPage() {
                 <Button disabled={!canCurrentDecide || !perms?.approve || busy}
                   onClick={() => void decide('Approved')}><CheckCircle2 className="size-4" /> Approve & advance</Button>
               </div>
-              {(caseTaskHistory.length > 0 || taskEvents.length > 0) && (
+</div>},
+                {id:'history',label:'Review history',content:<div className="vp-list-scroll" tabIndex={0} role="region" aria-label="Review history">{(caseTaskHistory.length > 0 || taskEvents.length > 0) && (
                 <div className="border-t border-border pt-3 text-sm">
                   <p className="mb-2 font-medium">QC review history</p>
                   {taskEvents.slice(0, 8).map((event) =>
@@ -268,7 +271,8 @@ function QcPage() {
                       <b className="text-foreground">{task.review_stage} {task.status}:</b> {task.defect ?? task.remarks ?? 'Decision recorded'}
                     </p>)}
                 </div>
-              )}
+              )}{!caseTaskHistory.length&&!taskEvents.length&&<EmptyRow text="No recorded review history."/>}</div>},
+              ]}/>
             </CardContent>
           </Card>
         ) : <Card className="border-border"><EmptyRow text="Nothing to review in this branch." /></Card>}

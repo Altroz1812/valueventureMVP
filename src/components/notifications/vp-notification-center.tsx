@@ -1,3 +1,4 @@
+import { VpWorkspaceTabs } from '@/components/vp-workspace-tabs';
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Bell, CheckCheck, RefreshCw, Settings2 } from "lucide-react";
@@ -88,7 +89,8 @@ export function VpNotificationCenter() {
         <Button variant="ghost" size="sm" onClick={() => void inbox.refetch()} disabled={inbox.isFetching}
           aria-label="Refresh notifications"><RefreshCw className="size-4" /></Button>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent><VpWorkspaceTabs label="Notification workspace" disabled={save.isPending} items={[
+ {id:'inbox',label:'Inbox',content:<div className="vp-list-scroll space-y-2" tabIndex={0} role="region" aria-label="Notification inbox">
         {inbox.isLoading && <p className="text-xs text-muted-foreground">Loading notifications…</p>}
         {inbox.error && <p role="alert" className="text-xs text-destructive">{(inbox.error as Error).message}</p>}
         {!inbox.isLoading && !inbox.error && inbox.data?.length === 0 &&
@@ -104,8 +106,8 @@ export function VpNotificationCenter() {
         )}
         {inbox.data && inbox.data.length > 15 &&
           <p className="text-xs text-muted-foreground">Showing the 15 newest of {inbox.data.length} loaded alerts.</p>}
-        {isAdmin && (
-          <div className="space-y-2 rounded-lg border p-3">
+</div>},
+ ...(isAdmin?[{id:'settings',label:'TAT settings',content:<div className="space-y-2 rounded-lg border p-3">
             <div className="flex items-center gap-2 text-xs font-semibold"><Settings2 className="size-4" /> TAT warning settings</div>
             {settings.error && <p role="alert" className="text-xs text-destructive">{(settings.error as Error).message}</p>}
             <div className="grid grid-cols-2 gap-3">
@@ -123,9 +125,8 @@ export function VpNotificationCenter() {
             <p className="text-[11px] text-muted-foreground">
               Due-date alerts require the trusted daily scan job. External email/WhatsApp delivery is disabled until configured separately.
             </p>
-          </div>
-        )}
-      </CardContent>
+          </div>}]:[]),
+ ]}/></CardContent>
     </Card>
   );
 }

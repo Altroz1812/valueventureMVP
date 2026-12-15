@@ -1,3 +1,4 @@
+import { VpWorkspaceTabs } from '@/components/vp-workspace-tabs';
 
 import {
   createFileRoute,
@@ -171,16 +172,11 @@ function Dashboard() {
 
           <Vp9DashboardCards />
 
-          <div className="vp-dashboard-grid mt-3">
-            <Vp9DashboardRecentCases />
-
-            <div className="min-w-0 space-y-3">
-              <VpWorkloadGraphic/>
-              <Vp9DashboardBranchPerformance />
-
-              <Vp9DashboardActivity />
-            </div>
-          </div>
+          <div className="mt-3"><VpWorkspaceTabs label="Dashboard workspace" items={[
+            {id:'cases',label:'Recent cases',content:<Vp9DashboardRecentCases/>},
+            {id:'workload',label:'Workload & branches',content:<div className="grid gap-3 lg:grid-cols-2"><VpWorkloadGraphic/><Vp9DashboardBranchPerformance/></div>},
+            {id:'activity',label:'Recent activity',content:<Vp9DashboardActivity/>},
+          ]}/></div>
         </div>
       )}
     </AppShell>

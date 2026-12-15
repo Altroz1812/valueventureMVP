@@ -1,3 +1,4 @@
+import { VpWorkspaceTabs } from '@/components/vp-workspace-tabs';
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
@@ -89,8 +90,9 @@ function DataIntegrityPage() {
         <Card><CardHeader><CardTitle className="text-sm">Users in App Context</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{tenantUsers.length}</CardContent></Card>
         <Card><CardHeader><CardTitle className="text-sm">Branches in App Context</CardTitle></CardHeader><CardContent className="text-2xl font-semibold">{tenantBranches.length}</CardContent></Card>
       </div>
-      <Card><CardHeader><CardTitle className="text-sm">P2 backend readiness (read-only probes)</CardTitle></CardHeader>
-        <CardContent className="space-y-3 text-sm">
+      <VpWorkspaceTabs label="Data connections" items={[
+ {id:'readiness',label:'Backend readiness',content:<Card><CardHeader><CardTitle className="text-sm">P2 backend readiness (read-only probes)</CardTitle></CardHeader>
+        <CardContent className="vp-list-scroll space-y-3 text-sm" tabIndex={0} role="region" aria-label="Diagnostic results">
           <p className="text-xs text-muted-foreground">These checks call only the two P2 read functions with a non-existent case number. They do not save valuations or modify records. "Function reached" does not prove row-level security across tenants. Verify the P2 write RPC using the separate SQL inventory and authorized staging tests.</p>
           <Button variant="outline" size="sm" disabled={p2Check.isFetching} onClick={() => void p2Check.refetch()}>Recheck P2 functions</Button>
           {p2Check.isPending && <p>Checking read-only RPCs…</p>}
@@ -102,9 +104,9 @@ function DataIntegrityPage() {
           </div>)}
           <p className="text-xs text-muted-foreground">Also run sql/p5/00_BACKEND_READINESS_READONLY.sql in Supabase SQL Editor. It checks the reviewed-save RPC without executing it.</p>
         </CardContent>
-      </Card>
-      <Card><CardHeader><CardTitle className="text-sm">Live module queries</CardTitle></CardHeader>
-        <CardContent className="space-y-3 text-sm">
+      </Card>},
+ {id:'queries',label:'Module queries',content:<Card><CardHeader><CardTitle className="text-sm">Live module queries</CardTitle></CardHeader>
+        <CardContent className="vp-list-scroll space-y-3 text-sm" tabIndex={0} role="region" aria-label="Diagnostic results">
           {test.isPending && <p>Testing database reads…</p>}
           {test.error && <p className="text-destructive">Cannot run checks: {test.error.message}</p>}
           {rows.map(r => <div key={r.module} className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
@@ -118,7 +120,8 @@ function DataIntegrityPage() {
           {rows.length > 0 && <p className="text-xs text-muted-foreground">
             {failed} failed module queries. Zero visible rows may mean no data, filtered data or RLS restrictions; compare with the SQL Editor diagnostic. The bank/client master is public.banks, not the unrelated UUID public.clients schema.
           </p>}
-        </CardContent></Card>
+        </CardContent></Card>},
+ ]}/>
     </>}
   </AppShell>;
 }

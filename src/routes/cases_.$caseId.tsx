@@ -1,3 +1,4 @@
+import { VpWorkspaceTabs } from '@/components/vp-workspace-tabs';
 import { parseReleaseArtifactReadback } from '@/lib/vp-report-history';
 import { reportInspectionReference, reportAmount, validAnnexPhoto, validAnnexImage } from '@/lib/vp-report-history';
 import { buildBankMappingReadback, compareBankCell, type BankMappedCell, type BankCellResult } from '@/lib/vp-report-history';
@@ -227,7 +228,7 @@ setSaving(false);}
         <Button disabled={!released} onClick={()=>window.print()} title={released?"Print released-report summary":"Only a released report is printable"}><Printer className="mr-2 size-4" />Print released summary</Button>
       </PageHeader>
       <CaseProgress stage={c.stage} dbStage={c.dbStage}/>
-      <CaseContext record={c} documentCount={docs.data?.length} loading={docs.isLoading} failed={!!docs.error} onOpen={next=>{setSection(next);requestAnimationFrame(()=>document.querySelector<HTMLElement>(`[data-vp-case-tab="${next}"]`)?.focus());}}/>
+      <details className="mb-2 rounded-md border bg-card"><summary className="cursor-pointer px-3 py-2 text-sm font-medium">Case context & quick actions</summary><div className="p-2 pt-0"><CaseContext record={c} documentCount={docs.data?.length} loading={docs.isLoading} failed={!!docs.error} onOpen={next=>{setSection(next);requestAnimationFrame(()=>document.querySelector<HTMLElement>(`[data-vp-case-tab="${next}"]`)?.focus());}}/></div></details>
       <Tabs value={section} onValueChange={v=>setSection(v as CaseSection)}><TabsList aria-label="Case workspace sections" className="vp-case-tabs w-full justify-start">
         <TabsTrigger data-vp-case-tab="overview" value="overview" className="gap-2"><VpIcon name="overview" className="size-4 shrink-0"/>Overview</TabsTrigger>
         <TabsTrigger data-vp-case-tab="documents" value="documents" className="gap-2"><VpIcon name="documents" className="size-4 shrink-0"/>Documents</TabsTrigger>
@@ -244,24 +245,24 @@ setSaving(false);}
       <TabsContent value="property"><CaseProperty key={c.caseNum} num={c.caseNum}/></TabsContent>
       <TabsContent value="inspection"><VpCaseLinkedRecords caseNum={c.caseNum} bankName={c.bank}/></TabsContent>
       <TabsContent value="history" className="space-y-3">
-        <Card><CardHeader><CardTitle className="text-sm">Case activity</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">{qc.error?<span className="text-destructive">{qc.error.message}</span>:(qc.data??[]).length?(qc.data??[]).map(n=><div key={n.id}><Badge variant="outline" className="mr-2">{n.at}</Badge>{n.msg}<span className="ml-2 text-muted-foreground">({n.by})</span></div>):<span className="text-muted-foreground">No activity recorded.</span>}</CardContent></Card>
+        <Card><CardHeader><CardTitle className="text-sm">Case activity</CardTitle></CardHeader><CardContent className="vp-list-scroll space-y-2 text-sm" tabIndex={0} role="region" aria-label="Case activity">{qc.error?<span className="text-destructive">{qc.error.message}</span>:(qc.data??[]).length?(qc.data??[]).map(n=><div key={n.id}><Badge variant="outline" className="mr-2">{n.at}</Badge>{n.msg}<span className="ml-2 text-muted-foreground">({n.by})</span></div>):<span className="text-muted-foreground">No activity recorded.</span>}</CardContent></Card>
       </TabsContent>
       <TabsContent value="documents" forceMount className="data-[state=inactive]:hidden">
         {(documentsOpened||section==='documents')&&<VpDocumentWorkbench key={`${tenant.id}:${c.caseNum}`} caseNum={c.caseNum} documents={docs.data??[]} loading={docs.isLoading} error={docs.error?.message} uploading={uploading} onUpload={file=>void uploadFile(file)}/>}
       </TabsContent>
       <TabsContent value="valuation" className="space-y-3">
         <div className="rounded-lg border bg-card p-3 text-sm"><h2 className="font-semibold">Valuation workbench</h2><p className="mt-1 text-muted-foreground">Review advanced analysis and inspection evidence below. The existing official land-and-building submission remains separate; advanced analysis is not automatically adopted into the released report.</p></div>
-        <div className="space-y-3">
-        <P19Analysis key={c.caseNum} num={c.caseNum} category={c.propertyType} canEdit={canEditAdvancedValuation} canView={reportPermissions.data?.view===true} reportDraft={c.stage==='Report Draft'}/>
-        {p28Official.isSuccess && !p28Official.isPlaceholderData && p28Official.data?.advanced === false && (<VpInspectionValuationReview caseNum={c.caseNum} canEdit={canEditValuation} pending={pendingTransfer}
+        <VpWorkspaceTabs label="Valuation methods" disabled={saving||p28Adopting} keepAll items={[
+          {id:'advanced',label:'Advanced analysis',content:<P19Analysis key={c.caseNum} num={c.caseNum} category={c.propertyType} canEdit={canEditAdvancedValuation} canView={reportPermissions.data?.view===true} reportDraft={c.stage==='Report Draft'}/>},
+          ...(p28Official.isSuccess && !p28Official.isPlaceholderData && p28Official.data?.advanced === false?[{id:'inspection',label:'Inspection review',content:<VpInspectionValuationReview caseNum={c.caseNum} canEdit={canEditValuation} pending={pendingTransfer}
           onApply={(patch,transfer)=>{
             const changingExisting=Object.entries(patch).some(([key,next])=>{
               const before=inp[key as keyof ValuationInput];return before>0&&before!==next;
             });
             if(changingExisting&&!window.confirm('Replace existing nonzero valuation values with reviewed inspection measurements?'))return;
             setInp(old=>({...old,...patch}));setPendingTransfer(transfer);
-          }}/>)}
-        </div><div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          }}/> }]:[]),
+          ...(p28Official.isSuccess && !p28Official.isPlaceholderData && p28Official.data?.advanced === false?[{id:'legacy',label:'Land & building',content:<div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {p28Official.isSuccess && !p28Official.isPlaceholderData && p28Official.data?.advanced === false && (<Card><CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Calculator className="size-4" />Land & Building method inputs</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2">
           {fields.map(f=><div key={f.key} className="space-y-1"><Label htmlFor={f.key} className="text-xs">{f.label}</Label><Input id={f.key} type="number" min={0} step="any" disabled={!canEditValuation||saving} value={inp[f.key]} onChange={e=>{setPendingTransfer(null);setInp({...inp,[f.key]:Number(e.target.value)||0});}} /></div>)}
           <div className="sm:col-span-2 space-y-2">
@@ -282,9 +283,10 @@ setSaving(false);}
           <Row l="Guideline value" v={v.guidelineValue}/>
           <p className="pt-2 text-xs text-muted-foreground">{rupeesInWords(v.marketValue)}</p>
         </CardContent></Card>)}
-      </div></TabsContent>
-      <TabsContent value="certificate" className="space-y-3">
-        <div className="space-y-3 rounded-lg border bg-card p-4 print:hidden">
+      </div>}]:[]),
+        ]}/></TabsContent>
+      <TabsContent value="certificate" className="space-y-3"><VpWorkspaceTabs label="Case report workspace" disabled={saving||p28Adopting} keepAll items={[
+        {id:'history',label:'Versions & provenance',content:<div className="space-y-3 rounded-lg border bg-card p-3 print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold text-sm">Report version history</h3>
             <Button
@@ -413,9 +415,9 @@ setSaving(false);}
             as released certificates. Historical values are not
             recalculated from current property data.
           </p>
-        </div>
-<VpP20Report key={`p20-${c.caseNum}`} num={c.caseNum} bank={c.bank} category={c.propertyType} reportDraft={c.stage==='Report Draft'}/>
-        <VpOfficialValuation
+        </div>},
+        {id:'workbook',label:'Report workbook',content:<VpP20Report key={`p20-${c.caseNum}`} num={c.caseNum} bank={c.bank} category={c.propertyType} reportDraft={c.stage==='Report Draft'}/>},
+        {id:'official',label:'Official valuation',content:<VpOfficialValuation
           key={String(tenant.id) + ':' + c.caseNum}
           orgId={String(tenant.id)}
           num={c.caseNum}
@@ -425,8 +427,8 @@ setSaving(false);}
           canRead={p28CanRead}
           canAdopt={canEditAdvancedValuation && !saving && !p28Adopting}
           onBusy={setP28Adopting}
-        />
-<Card className="mx-auto max-w-3xl print:border-0 print:shadow-none"><CardContent className="space-y-3 p-4 text-sm sm:p-8">
+        />},
+        {id:'released',label:'Released summary',content:<Card className="mx-auto max-w-3xl print:border-0 print:shadow-none"><CardContent className="space-y-3 p-4 text-sm sm:p-8">
         <h2 className="font-display text-xl font-semibold">Released report summary</h2>
         {released?<>
           <p className="text-muted-foreground">Released report v{released.version_no} · {released.format_name} · {released.released_at}</p>
@@ -439,7 +441,8 @@ setSaving(false);}
           <p className="text-muted-foreground">Released by internally checked registration {released.released_reg_no}. This screen is an internal summary and does not constitute a cryptographic digital signature or the bank-specific uploaded PDF.</p>
           {released.file_path&&<Button className="print:hidden" variant="outline" onClick={()=>void viewVpReportPdf(released.file_path!).catch(e=>toast.error(String(e)))}>View actual PDF securely</Button>}
         </>:<p className="text-muted-foreground">No report has been released for this case. A submitted valuation, Final QC approval, bank-format PDF and authorized release are required.</p>}
-      </CardContent></Card></TabsContent>
+      </CardContent></Card>},
+      ]}/></TabsContent>
       </Tabs>
     </div>
     {released&&<div className="hidden print:block p-8 text-sm"><h1 className="text-2xl font-semibold">Released Valuation Summary</h1><p>{released.case_snapshot['case_number']} · {released.format_name}</p><p>{released.case_snapshot['property_address']}</p><Row l="Market value" v={released.calculations_snapshot.marketValue}/><Row l="Realizable" v={released.calculations_snapshot.realizableValue}/><Row l="Distress" v={released.calculations_snapshot.distressValue}/><p className="mt-6">Internal release record · {released.released_reg_no} · {released.released_at}. Not a digital signature. Refer to the stored bank-format PDF.</p></div>}
