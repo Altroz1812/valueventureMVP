@@ -1,6 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, CircleUserRound, FileText, House, LogOut } from 'lucide-react';
+import { CalendarDays, CircleUserRound, FileText, House, LogOut, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -19,7 +19,9 @@ export function FieldMobileBottomNav() {
     can('field.View') || can('field.Check In/Out')
   )) return null;
   const onField = location.pathname === '/field-operations';
-  const reportTab = onField && (location.search as Record<string, unknown>)['view'] === 'reports';
+  const fieldView = (location.search as Record<string, unknown>)['view'];
+  const reportTab = onField && fieldView === 'reports';
+  const financeTab=onField&&(fieldView==='claims'||fieldView==='travel');
   const inInspection = location.pathname.startsWith('/field-inspections/');
   const item = 'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium transition-colors';
   const active = 'bg-primary/10 text-primary';
@@ -29,12 +31,13 @@ export function FieldMobileBottomNav() {
       <Link to="/" aria-label="Home" aria-current={location.pathname==='/'?'page':undefined} className={cn(item,location.pathname==='/'?active:idle)}>
         <House className="size-5"/><span>Home</span>
       </Link>
-      <Link to="/field-operations" search={{view:'visits'}} aria-label="My visits" aria-current={onField&&!reportTab?'page':undefined} className={cn(item,onField&&!reportTab?active:idle)}>
+      <Link to="/field-operations" search={{view:'visits'}} aria-label="My visits" aria-current={onField&&!reportTab&&!financeTab?'page':undefined} className={cn(item,onField&&!reportTab&&!financeTab?active:idle)}>
         <CalendarDays className="size-5"/><span>Visits</span>
       </Link>
       <Link to="/field-operations" search={{view:'reports'}} aria-label="My reports" aria-current={reportTab||inInspection?'page':undefined} className={cn(item,reportTab||inInspection?active:idle)}>
         <FileText className="size-5"/><span>Reports</span>
       </Link>
+      {can('field.Check In/Out')&&<Link to="/field-operations" search={{view:'claims'}} aria-label="Travel and claims" aria-current={financeTab?'page':undefined} className={cn(item,financeTab?active:idle)}><Wallet className="size-5"/><span>Claims</span></Link>}
       <DropdownMenu>
         <DropdownMenuTrigger className={cn(item,idle,'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary')} aria-label="Profile and sign out">
           <CircleUserRound className="size-5"/><span>Profile</span>

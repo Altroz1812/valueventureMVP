@@ -1,3 +1,4 @@
+import { VpWorkspaceTabs } from '@/components/vp-workspace-tabs';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -135,7 +136,7 @@ function InspectionSectionView({section,values,onChange,disabled,lang}:{
   }else{
     content=<div className="grid gap-3 md:grid-cols-2">{section.fields.map(f=><FieldControl key={f.key} field={f} value={values[f.key]??''} onChange={v=>onChange(f.key,v)} disabled={disabled} lang={lang}/>)}</div>;
   }
-  return <Card id={`inspection-${section.id}`}>
+  return <Card>
     <CardHeader className="pb-3"><CardTitle className="text-base">{section.title}</CardTitle><p className="text-xs text-muted-foreground">Excel source: {section.source}</p></CardHeader>
     <CardContent className="space-y-3">{content}{section.layout==='photos'&&<p className="text-xs text-muted-foreground">Notes do not count as evidence. Use the category-specific capture controls immediately below to upload actual private photos.</p>}</CardContent>
   </Card>;
@@ -148,6 +149,7 @@ export function VpInspectionForm({visitId,canEdit,canSubmit=false,canManage=fals
   const queryClient=useQueryClient();
   const [lang,setLang]=useState<VoiceLang>('en-IN');
   const [mobileStep,setMobileStep]=useState(0);
+  const [photoSlot,setPhotoSlot]=useState<string>(inspectionPhotoSlots[0]?.key??'road');
   const [values,setValues]=useState<Record<string,string>>({});
   const [dirty,setDirty]=useState(false);
   const [supplementPending,setSupplementPending]=useState(false);
@@ -291,38 +293,38 @@ export function VpInspectionForm({visitId,canEdit,canSubmit=false,canManage=fals
         {canEdit&&!canSubmit&&<p className="text-muted-foreground">Scheduled: draft entry only. Submission and real photo capture require site check-in. Manager corrections always require a reason.</p>}
       </CardContent>
     </Card>
-    <div className="vp-mobile-report-nav space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm md:hidden" aria-label="Mobile report sections">
+    <div className="vp-mobile-report-nav vp-inspection-stepbar space-y-2" aria-label="Mobile report sections">
       <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Inspection report</span>
         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">{mobileStep+1} / {stepCount}</span></div>
       <h2 className="font-display text-lg font-bold leading-snug">{stepSection.title}</h2>
       <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={stepCount} aria-valuenow={mobileStep+1} aria-label="Report section progress"><div className="h-full rounded-full bg-primary transition-all" style={{width:`${(mobileStep+1)/stepCount*100}%`}}/></div>
       <label htmlFor="p14-mobile-step" className="block text-xs text-muted-foreground">Choose report section</label>
-      <select id="p14-mobile-step" className="min-h-12 w-full rounded-xl border border-input bg-background px-3 text-sm" value={mobileStep} onChange={e=>setMobileStep(Number(e.target.value))}>
+      <select id="p14-mobile-step" className="min-h-12 w-full rounded-md border border-input bg-background px-3 text-sm lg:min-h-9" value={mobileStep} onChange={e=>setMobileStep(Number(e.target.value))}>
         {inspectionSections.map((section,i)=><option key={section.id} value={i}>{i+1}. {section.title}</option>)}
       </select>
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" className="min-h-12" disabled={mobileStep===0} onClick={()=>{setMobileStep(v=>Math.max(0,v-1));window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}><ChevronLeft className="mr-1 size-4"/>Previous</Button>
-        <Button className="min-h-12" disabled={mobileStep===stepCount-1} onClick={()=>{setMobileStep(v=>Math.min(stepCount-1,v+1));window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}>Next<ChevronRight className="ml-1 size-4"/></Button>
+      <div className="grid grid-cols-2 gap-2 lg:max-w-xs">
+        <Button variant="outline" className="min-h-12 lg:min-h-9" disabled={mobileStep===0} onClick={()=>{setMobileStep(v=>Math.max(0,v-1));window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}><ChevronLeft className="mr-1 size-4"/>Previous</Button>
+        <Button className="min-h-12 lg:min-h-9" disabled={mobileStep===stepCount-1} onClick={()=>{setMobileStep(v=>Math.min(stepCount-1,v+1));window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}>Next<ChevronRight className="ml-1 size-4"/></Button>
       </div>
       <p className="text-xs text-muted-foreground">{filled} of {total} fields entered. Complete all required fields before submitting.</p>
     </div>
-    <nav aria-label="Inspection sections" className="hidden rounded-xl border bg-card p-3 md:block"><h2 className="mb-2 text-sm font-semibold">Jump to section</h2><div className="flex flex-wrap gap-2">{inspectionSections.map((section,i)=><a key={section.id} href={`#inspection-${section.id}`} className="rounded-lg border border-border px-3 py-2 text-sm text-primary hover:bg-muted">{i+1}. {section.title}</a>)}</div></nav>
-    {currentVisit&&<div className={mobileStep===0?'block':'hidden md:block'}><VpFieldCaseEditor visitId={visitId} caseNum={currentVisit.num}
-      canEdit={editable} isAssigned={!canManage&&canEdit}/></div>}
-    <div className={mobileStep===0?'block':'hidden md:block'}>
-      <VpInspectionSourceReview caseNum={currentVisit?.num??0} values={values} canEdit={editable&&!saving} hasUnsavedChanges={dirty||saving} onApply={acceptCandidate}/>
-    </div>
-    <div className={mobileStep===0?'block':'hidden md:block'}><VpP18Supplement key={`${visitId}:${supplementReset}`} productType={productType} raw={values[P18_KEY]} disabled={!editable||reportQuery.isLoading||!!reportQuery.error} onApply={v=>setValue(P18_KEY,v)} onPending={setSupplementPending}/></div>
-    {inspectionSections.filter(section=>section.id!=='photographs').map(section=><div id={`inspection-${section.id}`} className={mobileStep===inspectionSections.findIndex(x=>x.id===section.id)?'vp-child-section block':'vp-child-section hidden md:block'} key={section.id}><InspectionSectionView section={section}
+    <div className={mobileStep===0?'block':'hidden'}><VpWorkspaceTabs label="Visit preparation" keepAll items={[
+      {id:'verify',label:'Visit verification',content:<InspectionSectionView section={inspectionSections[0]!} values={values} onChange={setValue} disabled={!editable||saving||reportQuery.isLoading||!!reportQuery.error} lang={lang}/>},
+      ...(currentVisit?[{id:'case',label:'Case details',content:<VpFieldCaseEditor visitId={visitId} caseNum={currentVisit.num} canEdit={editable} isAssigned={!canManage&&canEdit}/>}]:[]),
+      {id:'sources',label:'Source review',content:<VpInspectionSourceReview caseNum={currentVisit?.num??0} values={values} canEdit={editable&&!saving} hasUnsavedChanges={dirty||saving} onApply={acceptCandidate}/>},
+      {id:'supplement',label:'Property supplement',content:<VpP18Supplement key={`${visitId}:${supplementReset}`} productType={productType} raw={values[P18_KEY]} disabled={!editable||reportQuery.isLoading||!!reportQuery.error} onApply={v=>setValue(P18_KEY,v)} onPending={setSupplementPending}/>},
+    ]}/></div>
+    {inspectionSections.filter(section=>section.id!=='photographs'&&section.id!=='identification').map(section=><div id={`inspection-${section.id}`} className={mobileStep===inspectionSections.findIndex(x=>x.id===section.id)?'vp-child-section block':'vp-child-section hidden'} key={section.id}><InspectionSectionView section={section}
       values={values} onChange={setValue} disabled={!editable||saving||reportQuery.isLoading||!!reportQuery.error} lang={lang}/></div>)}
-    <div className={mobileStep===inspectionSections.findIndex(x=>x.id==='building')?'block':'hidden md:block'}><div className="space-y-3"><VpP22Sketch raw={values[P22_KEY]} disabled={!editable||saving||reportQuery.isLoading||!!reportQuery.error} onChange={v=>setValue(P22_KEY,v)}/><details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer text-sm font-semibold">Measurement-based plot preview (not to scale)</summary><div className="mt-3"><VpPlotSketch values={values}/></div></details></div></div>
-    <div id="inspection-photographs" className={mobileStep===stepCount-1?'vp-child-section block':'vp-child-section hidden md:block'}><Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Camera className="size-4"/> 9. Photographs — evidence and notes</CardTitle></CardHeader>
+    <div className={mobileStep===inspectionSections.findIndex(x=>x.id==='building')?'block':'hidden'}><div className="space-y-3"><VpP22Sketch raw={values[P22_KEY]} disabled={!editable||saving||reportQuery.isLoading||!!reportQuery.error} onChange={v=>setValue(P22_KEY,v)}/><details className="rounded-xl border bg-card p-3"><summary className="cursor-pointer text-sm font-semibold">Measurement-based plot preview (not to scale)</summary><div className="mt-3"><VpPlotSketch values={values}/></div></details></div></div>
+    <div id="inspection-photographs" className={mobileStep===stepCount-1?'vp-child-section block':'vp-child-section hidden'}><Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Camera className="size-4"/> 9. Photographs — evidence and notes</CardTitle></CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="text-xs text-muted-foreground">Registered in the private field-evidence bucket. 11 categories include optional Internal 1 from the reference application. Required categories depend on property type; minimum photo count remains controlled by Field QC.</p>
         {photos.isLoading&&<p>Loading evidence...</p>}
         {photos.error&&<p className="text-destructive">Photo database error: {photos.error.message}</p>}
-        <div className="grid gap-3 md:grid-cols-2">
-          {inspectionPhotoSlots.map(slot=>{const existing=categoryLookup.get(slot.key)??[];const latest=existing[0];const noteKeys:Record<string,string>={'road':'photo_road','address':'photo_address','front-elevation':'photo_front','side-elevation':'photo_side','internal-2':'photo_internal','kitchen':'photo_kitchen','bills-verified':'photo_bills','selfie-customer':'photo_selfie','dishaank':'photo_dishaank','compass':'photo_compass'};const noteKey=noteKeys[slot.key];const noteField=inspectionSections.find(x=>x.id==='photographs')?.fields.find(f=>f.key===noteKey);return <div key={slot.key} className="rounded border p-3 space-y-2">
+        <label className="grid gap-1 text-xs font-medium">Photo category<select aria-label="Photo category" className="min-h-11 w-full rounded border border-input bg-card px-2 lg:min-h-9" value={photoSlot} onChange={e=>setPhotoSlot(e.target.value)}>{inspectionPhotoSlots.map(slot=><option key={slot.key} value={slot.key}>{slot.label} · {categoryLookup.get(slot.key)?.length??0} files{requiredPhotoKeys.includes(slot.key)?' · required':''}</option>)}</select></label>
+        <div className="grid gap-2">
+          {inspectionPhotoSlots.filter(slot=>slot.key===photoSlot).map(slot=>{const existing=categoryLookup.get(slot.key)??[];const latest=existing[0];const noteKeys:Record<string,string>={'road':'photo_road','address':'photo_address','front-elevation':'photo_front','side-elevation':'photo_side','internal-2':'photo_internal','kitchen':'photo_kitchen','bills-verified':'photo_bills','selfie-customer':'photo_selfie','dishaank':'photo_dishaank','compass':'photo_compass'};const noteKey=noteKeys[slot.key];const noteField=inspectionSections.find(x=>x.id==='photographs')?.fields.find(f=>f.key===noteKey);return <div key={slot.key} className="rounded border p-3 space-y-2">
             <div className="flex items-center justify-between gap-2"><strong>{slot.label}</strong><span className="text-xs text-muted-foreground">{requiredPhotoKeys.includes(slot.key)?'Required':'Optional'} · {existing.length} file(s)</span></div>
             <div className="flex flex-wrap items-center gap-2">
               {latest&&<Button variant="outline" size="sm" onClick={()=>void openFieldPhoto(latest.storage_path).catch(e=>toast.error(String(e)))}><Eye className="mr-1 size-4"/>View latest</Button>}
@@ -338,7 +340,7 @@ export function VpInspectionForm({visitId,canEdit,canSubmit=false,canManage=fals
         <p className="text-xs text-muted-foreground">Missing required categories: {missingPhotos.length?missingPhotos.join(', '):'None'}. Photos are kept as an audit trail; retake adds a new version instead of deleting old evidence.</p>
       </CardContent>
     </Card></div>
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+    <div className="vp-panel-footer flex flex-wrap items-center gap-2 rounded-lg border p-2">
       <AlertTriangle className="size-4 text-muted-foreground"/><p className="min-w-48 flex-1 text-xs text-muted-foreground">Autosave stores drafts after inactivity. Verify every measurement and the saved status before closing; Excel export is not a certified valuation.</p>
       {canManage&&<div className="w-full space-y-1"><Label htmlFor="inspection-correction-reason">Manager correction reason (mandatory; audited)</Label><Textarea id="inspection-correction-reason" value={managerReason} onChange={e=>setManagerReason(e.target.value)} placeholder="Why are you correcting the assigned officer's draft?"/></div>}
       <Button className="hidden md:inline-flex" variant="outline" disabled={!editable||saving||reportQuery.isLoading||!!reportQuery.error||(canManage&&managerReason.trim().length<10)} onClick={()=>void save(false)}><Save className="mr-1 size-4"/>Save draft</Button>

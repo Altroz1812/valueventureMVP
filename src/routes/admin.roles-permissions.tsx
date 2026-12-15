@@ -76,6 +76,7 @@ const moduleIcons: Record<string, LucideIcon> = {
 function RolesPage() {
   const { tenant } = useApp();
   const queryClient = useQueryClient();
+  const [moduleFilter,setModuleFilter]=useState('all');
   const [roles, setRoles] = useState<typeof matrixRoles>([]);
   const [matrix, setMatrix] = useState<Matrix>({});
   const [updating, setUpdating] = useState<string | null>(null);
@@ -265,6 +266,7 @@ function RolesPage() {
           </div>
         </CardHeader>
         <CardContent>
+          <div className="mb-2 flex items-center gap-2 text-sm"><label htmlFor="vp-module-filter">Module</label><select id="vp-module-filter" className="min-h-9 rounded border bg-card px-2" value={moduleFilter} onChange={e=>setModuleFilter(e.target.value)}><option value="all">All modules</option>{permissionModules.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
           <TooltipProvider delayDuration={200}>
             <ScrollArea className="w-full whitespace-nowrap">
               <Table>
@@ -280,7 +282,7 @@ function RolesPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {permissionModules.map((mod) => {
+                  {permissionModules.filter(mod=>moduleFilter==='all'||mod.id===moduleFilter).map((mod) => {
                     const Icon = moduleIcons[mod.id] ?? Settings;
                     return (
                       <>

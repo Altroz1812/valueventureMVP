@@ -259,3 +259,49 @@ body { font-size: 0.9375rem; line-height: 1.55; }
 @media(min-width:1200px){.vp-evidence-split>section:first-child{position:sticky;top:3.5rem;}}
 .vp-evidence-split pre{overflow-wrap:anywhere;}
 @media print{.vp-evidence-workspace{display:none!important;}}
+
+/* UI02: compact application-wide workspaces. No data or action is clipped. */
+@media screen {
+ .vp-workspace { --vp-list-max: min(52dvh, 34rem); }
+ .vp-workspace .vp-table-scroll { max-height: max(14rem, var(--vp-list-max)); overflow: auto; scrollbar-gutter: stable; }
+ .vp-workspace .vp-table-scroll:focus-visible, .vp-workspace .vp-list-scroll:focus-visible { outline:2px solid var(--ring); outline-offset:-2px; }
+ .vp-workspace .vp-table-scroll thead th { position:sticky; top:0; z-index:2; background:var(--muted); }
+ .vp-workspace .vp-table-scroll thead th.sticky.left-0 { z-index:12; background:var(--card); }
+ .vp-workspace .vp-table-scroll tbody tr:nth-child(even) { background:color-mix(in srgb,var(--muted) 25%,transparent); }
+ .vp-workspace .vp-table-scroll tbody tr:hover { background:var(--accent); }
+ .vp-workspace .vp-list-scroll { max-height:max(14rem,var(--vp-list-max)); overflow:auto; scrollbar-gutter:stable; }
+ .vp-workspace .vp-readable-tablist { background:var(--card); border:1px solid var(--border); gap:.125rem; }
+ .vp-workspace .vp-readable-tablist [role=tab][data-state=active] { background:var(--primary); color:var(--primary-foreground); box-shadow:none; }
+ .vp-workspace .vp-task-tabs [role=tabpanel] { min-width:0; }
+ .vp-workspace .vp-page-header { gap:.5rem; padding-bottom:.625rem; border-bottom:1px solid var(--border); }
+ .vp-workspace .vp-page-header h1 { font-size:1.25rem; line-height:1.35; }
+ .vp-workspace .vp-page-header p { font-size:.8125rem; line-height:1.4; }
+ .vp-workspace .vp-inspection-stepbar { border-radius:.5rem; border:1px solid var(--border); background:var(--card); padding:.625rem; }
+ .vp-workspace .vp-inspection-stepbar button { white-space:normal; }
+ .vp-workspace .vp-panel-footer { background:var(--card); }
+ .vp-workspace .vp-compact-board { max-height:max(14rem, min(58dvh, 38rem)); overflow:auto; }
+}
+@media screen and (min-width:1024px) {
+ .vp-workspace .vp-page-header { margin-bottom:.625rem; }
+ .vp-workspace .vp-table-scroll table { font-size:.8125rem; }
+ .vp-workspace .vp-table-scroll td { padding-top:.375rem; padding-bottom:.375rem; }
+ .vp-workspace .vp-inspection-stepbar { position:sticky; top:3rem; z-index:5; }
+ .vp-workspace .vp-panel-footer { position:sticky; bottom:0; z-index:4; box-shadow:0 -4px 12px rgb(15 23 42 / .05); }
+}
+@media print {
+ .vp-workspace .vp-table-scroll,.vp-workspace .vp-list-scroll,.vp-workspace .vp-compact-board { max-height:none!important; overflow:visible!important; }
+ .vp-workspace .vp-panel-footer,.vp-inspection-stepbar { position:static!important; }
+}
+
+/* Native finance tables (FIN-03/04/05 use HTML tables directly). */
+@media screen {
+ .vp-workspace div[class*="overflow-x-auto"]:has(> table),
+ .vp-workspace div[class*="overflow-auto"]:has(> table) { max-height:max(14rem,var(--vp-list-max)); overflow:auto; scrollbar-gutter:stable; }
+ .vp-workspace div[class*="overflow-x-auto"]:has(> table) > table > thead > tr > th,
+ .vp-workspace div[class*="overflow-auto"]:has(> table) > table > thead > tr > th { position:sticky; top:0; z-index:2; background:var(--muted); }
+}
+@media screen and (min-width:1024px) {
+ .vp-workspace .vp-inspection-stepbar { position:static; }
+ .vp-workspace .vp-inspection-stepbar > h2 { font-size:.95rem; }
+ .vp-workspace .vp-inspection-stepbar > p:last-child { margin-bottom:0; }
+}

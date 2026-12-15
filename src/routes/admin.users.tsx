@@ -1,3 +1,4 @@
+import {VpFo3EmployeeBase} from '@/components/field/vp-fo3-base';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -322,6 +323,7 @@ function UsersPage() {
       <DialogContent className="sm:max-w-lg"><DialogHeader><DialogTitle>Manage user: {selected?.name}</DialogTitle>
         <DialogDescription>Update the real role and branch assignments. Changes are saved to ValuationPro.</DialogDescription></DialogHeader>
         {selected && <div className="space-y-4">
+          <VpFo3EmployeeBase key={selected.id} worker={selected.id}/>
           <div className="rounded-md border p-3 text-sm"><b>{selected.login}</b><p className="mt-1 text-xs text-muted-foreground">
             {status(selected)} · {selected.qc_issue}</p></div>
           <div className="space-y-1"><Label>Role</Label>

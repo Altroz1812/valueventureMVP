@@ -32,6 +32,8 @@ function CasesPage() {
   const {cases:scoped,allCases,isLoading,error}=useVpCases();
   const {data:banksData}=useVpBanks();
   const [view,setView]=useState<'table'|'board'>('table');
+  const [page,setPage]=useState(0);
+  const [pageSize,setPageSize]=useState(15);
   const [q,setQ]=useState('');
   const [stage,setStage]=useState('all');
   const [bank,setBank]=useState('all');
@@ -43,6 +45,9 @@ function CasesPage() {
     &&(bank==='all'||c.bank===bank)&&(prio==='all'||c.priority===prio)
     &&(!q||`${c.caseNo} ${c.customer} ${c.property} ${c.assignedTo}`.toLowerCase().includes(q.toLowerCase()))),
     [scoped,stage,bank,prio,q]);
+  const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+  const safePage=Math.min(page,totalPages-1);
+  const visibleRows=rows.slice(safePage*pageSize,(safePage+1)*pageSize);
   const banks=[...new Set(scoped.map(c=>c.bank))];
   const legacyStages=[...new Set(rows.map(c=>c.stage).filter(s=>!STAGES.includes(s)))];
 
@@ -70,15 +75,15 @@ function CasesPage() {
     {tenantBranches.length===0 && <p className="mb-3 rounded-md border p-3 text-sm">No branches configured. <Link to="/admin/branches" className="underline">Create an agency branch</Link> before creating a case.</p>}
     {(banksData??[]).length===0 && <p className="mb-3 rounded-md border p-3 text-sm">No client banks configured. <Link to="/admin/bank-masters" className="underline">Add a client bank</Link> before creating a case.</p>}
     <section aria-label="Case filters" className="mb-3 rounded-lg border bg-card p-2.5"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal className="size-4" strokeWidth={1.65} aria-hidden="true"/>Case filters</div><p role="status" className="text-sm text-muted-foreground">{error?'Case list unavailable':isLoading?'Loading cases…':`${rows.length} of ${scoped.length} visible cases`}</p></div><div className="flex flex-wrap items-center gap-2">
-      <div className="relative min-w-0 w-full sm:w-64 lg:w-60"><Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" /><Input className="pl-8" aria-label="Search loaded cases" placeholder="Case, customer, property…" value={q} onChange={e=>setQ(e.target.value)} /></div>
-      <Filter value={stage} onChange={setStage} all="All stages" items={[...STAGES,...legacyStages]} />
-      <Filter value={bank} onChange={setBank} all="All banks" items={banks} />
-      <Filter value={prio} onChange={setPrio} all="All priorities" items={['High','Normal','Low']} />
-      <Button variant="ghost" disabled={!q&&stage==='all'&&bank==='all'&&prio==='all'} onClick={()=>{setQ('');setStage('all');setBank('all');setPrio('all');}}>Clear filters</Button></div></section>
+      <div className="relative min-w-0 w-full sm:w-64 lg:w-60"><Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" /><Input className="pl-8" aria-label="Search loaded cases" placeholder="Case, customer, property…" value={q} onChange={e=>{setPage(0);setQ(e.target.value);}} /></div>
+      <Filter value={stage} onChange={v=>{setPage(0);setStage(v);}} all="All stages" items={[...STAGES,...legacyStages]} />
+      <Filter value={bank} onChange={v=>{setPage(0);setBank(v);}} all="All banks" items={banks} />
+      <Filter value={prio} onChange={v=>{setPage(0);setPrio(v);}} all="All priorities" items={['High','Normal','Low']} />
+      <Button variant="ghost" disabled={!q&&stage==='all'&&bank==='all'&&prio==='all'} onClick={()=>{setPage(0);setQ('');setStage('all');setBank('all');setPrio('all');}}>Clear filters</Button></div></section>
     {isLoading?<div className="py-10 text-center text-muted-foreground">Loading cases…</div>:view==='table'?
     <Card className="border-border shadow-sm"><CardContent className="p-0"><Table>
       <TableHeader><TableRow><TableHead>Case</TableHead><TableHead>Property</TableHead><TableHead>Bank</TableHead><TableHead>Stage</TableHead><TableHead>Assigned</TableHead><TableHead>Priority</TableHead><TableHead>TAT</TableHead><TableHead className="text-right">Fee</TableHead><TableHead /></TableRow></TableHeader>
-      <TableBody>{rows.map(c=><TableRow key={c.id}>
+      <TableBody>{visibleRows.map(c=><TableRow key={c.id}>
         <TableCell className="font-mono text-xs"><Link to="/cases/$caseId" params={{caseId:c.id}} className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline">{c.caseNo}<ArrowUpRight className="size-3.5" aria-hidden="true"/></Link></TableCell>
         <TableCell><div className="font-medium">{c.property}</div><div className="text-xs text-muted-foreground">{c.propertyType} · {c.city}</div></TableCell>
         <TableCell>{c.bank}</TableCell><TableCell><Badge variant="outline">{c.stage}</Badge></TableCell>
@@ -86,11 +91,11 @@ function CasesPage() {
         <TableCell><TatBadge c={c}/></TableCell><TableCell className="text-right">{c.feeKnown?fmtINR(c.fee):'—'}</TableCell>
         <TableCell>{can('cases.Assign') && <Button size="sm" variant="ghost" onClick={()=>setAssignFor(c)}>Assign</Button>}</TableCell>
       </TableRow>)}{rows.length===0 && <TableRow><TableCell colSpan={9} className="py-10 text-center text-muted-foreground">No cases match these filters.</TableCell></TableRow>}</TableBody>
-    </Table></CardContent></Card>:
+    </Table></CardContent><div className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs"><span role="status">{rows.length?`${safePage*pageSize+1}–${Math.min((safePage+1)*pageSize,rows.length)} of ${rows.length}`:'0 cases'}</span><div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-1">Rows <select aria-label="Rows per page" className="rounded border bg-card px-2 py-1" value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0);}}>{[10,15,25,50].map(n=><option key={n} value={n}>{n}</option>)}</select></label><Button size="sm" variant="outline" disabled={safePage===0} onClick={()=>setPage(safePage-1)}>Previous</Button><span>{safePage+1}/{totalPages}</span><Button size="sm" variant="outline" disabled={safePage+1>=totalPages} onClick={()=>setPage(safePage+1)}>Next</Button></div></div></Card>:
     <div className="flex gap-3 overflow-x-auto pb-2">{[...STAGES,...legacyStages].map(s=>{
       const list=rows.filter(c=>c.stage===s);
       return <div key={s} className="w-64 shrink-0 rounded-lg bg-muted/50 p-2"><div className="mb-2 flex items-center justify-between px-1 text-sm font-semibold">{s}<Badge variant="secondary">{list.length}</Badge></div>
-        <div className="space-y-2">{list.map(c=><Card key={c.id} className="border-border shadow-sm"><CardContent className="space-y-1.5 p-3">
+        <div className="vp-compact-board space-y-2" tabIndex={0} role="region" aria-label={`${s} cases`}>{list.map(c=><Card key={c.id} className="border-border shadow-sm"><CardContent className="space-y-1.5 p-3">
           <Link to="/cases/$caseId" params={{caseId:c.id}} className="block font-mono text-[11px] text-muted-foreground hover:text-primary">{c.caseNo}</Link>
           <div className="text-sm font-medium leading-snug">{c.property}</div><div className="text-xs text-muted-foreground">{c.bank} · {c.assignedTo}</div>
           <div className="flex gap-1.5">{c.priorityKnown&&<PriorityBadge p={c.priority}/>}<TatBadge c={c}/></div>

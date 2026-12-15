@@ -1,0 +1,27 @@
+[
+  {
+    "path": "src/routes/reports.tsx",
+    "absent": false,
+    "sha": "20014f80ab1104b8b84197c8ab0e781c127da3b92b89c698d50bc30e5b59fb0b"
+  },
+  {
+    "path": "src/routes/billing-mis.tsx",
+    "absent": false,
+    "sha": "1821e00146456f3586113615b73f727d2964a151f74ab886d949e2deb806a5b4"
+  },
+  {
+    "path": "src/components/vp-fin05a-dashboard.tsx",
+    "absent": false,
+    "sha": "0d9508dc6c95d3ee4bef6d5fb742d74148e1966e13cb6a4aaaca202d3a8b31ac"
+  },
+  {
+    "path": "src/components/vp-fin05b-profitability.tsx",
+    "absent": false,
+    "sha": "0f4cef4472f3dc2283b0dce2b576a199b695d90a2ee2aa4af70beb6478a3ef9c"
+  },
+  {
+    "path": "src/components/vp-workspace-tabs.tsx",
+    "absent": true,
+    "sha": null
+  }
+]
